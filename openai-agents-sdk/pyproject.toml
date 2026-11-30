@@ -3,10 +3,10 @@ name = "bolt-python-support-agent-openai-agentkit"
 version = "0.1.0"
 requires-python = ">=3.10"
 dependencies = [
-    "slack-sdk==3.47.0",
+    "slack-sdk==3.48.0",
     "slack-bolt==1.30.0",
     "slack-cli-hooks==0.3.0",
-    "openai-agents==0.24.0",
+    "openai-agents==0.25.0",
     "python-dotenv==1.2.4",
 ]
 
@@ -16,7 +16,7 @@ test = [
 ]
 dev = [
     "bolt-python-support-agent-openai-agentkit[test]",
-    "ruff==0.17.5",
+    "ruff==0.17.6",
 ]
 
 [tool.setuptools.packages.find]
