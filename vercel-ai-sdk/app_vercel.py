@@ -62,23 +62,30 @@ def with_fallback_bot_token(authorize, bot_token: str):
         if result is not None:
             return result
 
-        logger.info(
-            "No OAuth installation found (team=%s); falling back to SLACK_BOT_TOKEN",
-            team_id,
-        )
         try:
             fallback_client = AsyncWebClient(
                 base_url=os.environ.get("SLACK_API_URL", "https://slack.com/api"),
                 token=bot_token,
             )
             auth_test = await fallback_client.auth_test()
-            return AuthorizeResult.from_auth_test_response(
-                auth_test_response=auth_test,
-                bot_token=bot_token,
-            )
         except Exception:
             logger.exception("Fallback bot token auth.test failed")
             return None
+        if auth_test["team_id"] != team_id:
+            logger.warning(
+                "No OAuth installation found (team=%s) and SLACK_BOT_TOKEN belongs to another team",
+                team_id,
+            )
+            return None
+
+        logger.info(
+            "No OAuth installation found (team=%s); falling back to SLACK_BOT_TOKEN",
+            team_id,
+        )
+        return AuthorizeResult.from_auth_test_response(
+            auth_test_response=auth_test,
+            bot_token=bot_token,
+        )
 
     return authorize_with_fallback_bot_token
 

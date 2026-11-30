@@ -100,6 +100,30 @@ class TestAppVercel:
         assert result.bot_user_id == "UBOT"
 
     @pytest.mark.asyncio
+    async def test_skips_fallback_for_another_team(self, app_vercel):
+        with (
+            patch("vercel.blob.get_blob", AsyncMock(side_effect=BlobNotFoundError())),
+            patch(
+                "slack_sdk.web.async_client.AsyncWebClient.auth_test",
+                AsyncMock(
+                    return_value={
+                        "team_id": "T1",
+                        "user_id": "UBOT",
+                        "bot_id": "B1",
+                    }
+                ),
+            ),
+        ):
+            result = await app_vercel.oauth_settings.authorize(
+                context=AsyncBoltContext(),
+                enterprise_id=None,
+                team_id="T2",
+                user_id="U1",
+            )
+
+        assert result is None
+
+    @pytest.mark.asyncio
     async def test_hands_app_mention_to_wait_until(self, app_vercel):
         body = json.dumps(
             {
