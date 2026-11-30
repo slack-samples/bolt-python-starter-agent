@@ -99,6 +99,45 @@ class TestAppVercel:
         assert result.bot_token == "xoxb-fallback"
         assert result.bot_user_id == "UBOT"
 
+    @pytest.mark.asyncio
+    async def test_hands_app_mention_to_wait_until(self, app_vercel):
+        body = json.dumps(
+            {
+                "type": "event_callback",
+                "team_id": "T1",
+                "api_app_id": "A1",
+                "event_id": "Ev1",
+                "event_time": 1700000000,
+                "event": {
+                    "type": "app_mention",
+                    "user": "U1",
+                    "text": "<@UBOT> hello",
+                    "channel": "C1",
+                    "ts": "1700000000.000100",
+                },
+            }
+        )
+        with (
+            patch("vercel.blob.get_blob", AsyncMock(side_effect=BlobNotFoundError())),
+            patch(
+                "slack_sdk.web.async_client.AsyncWebClient.auth_test",
+                AsyncMock(
+                    return_value={
+                        "team_id": "T1",
+                        "user_id": "UBOT",
+                        "bot_id": "B1",
+                    }
+                ),
+            ),
+            patch(
+                "app_vercel.wait_until", side_effect=lambda task: task.cancel()
+            ) as fake_wait_until,
+        ):
+            response = await post_event(app_vercel.handler, body)
+
+        assert response["status"] == 200
+        fake_wait_until.assert_called_once()
+
 
 class TestWaitUntilLazyListenerRunner:
     @pytest.fixture(autouse=True)
