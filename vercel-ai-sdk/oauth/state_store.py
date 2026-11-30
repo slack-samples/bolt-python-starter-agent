@@ -11,11 +11,6 @@ logger = logging.getLogger(__name__)
 
 
 class RuntimeCacheOAuthStateStore(AsyncOAuthStateStore):
-    """OAuth state store backed by Vercel Runtime Cache.
-
-    Each state can be consumed once before it expires.
-    """
-
     def __init__(
         self,
         cache: AsyncCache | None = None,

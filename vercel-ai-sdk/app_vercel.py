@@ -21,10 +21,6 @@ from oauth import BlobInstallationStore, RuntimeCacheOAuthStateStore
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# ---------------------------------------------------------------------------
-# OAuth settings
-# ---------------------------------------------------------------------------
-
 _manifest = json.loads((Path(__file__).parent / "manifest.json").read_text())
 BOT_SCOPES = _manifest["oauth_config"]["scopes"]["bot"]
 USER_SCOPES = _manifest["oauth_config"]["scopes"]["user"]
@@ -42,20 +38,9 @@ oauth_settings = AsyncOAuthSettings(
     state_store=state_store,
 )
 
-# ---------------------------------------------------------------------------
-# Bot-token fallback for pre-OAuth first-run experience
-# ---------------------------------------------------------------------------
-# When SLACK_BOT_TOKEN is set, Bolt clears it because oauth_settings is
-# present. This wrapper lets the bot token serve as a fallback so App Home
-# (with the OAuth install URL) and basic bot operations work before anyone
-# has completed the OAuth flow.
 
-_fallback_bot_token = os.environ.get("SLACK_BOT_TOKEN")
-
-if _fallback_bot_token:
-    _original_authorize = oauth_settings.authorize
-
-    async def _authorize_with_fallback_bot_token(
+def with_fallback_bot_token(authorize, bot_token: str):
+    async def authorize_with_fallback_bot_token(
         *,
         context,
         enterprise_id,
@@ -65,7 +50,7 @@ if _fallback_bot_token:
         actor_team_id=None,
         actor_user_id=None,
     ):
-        result = await _original_authorize(
+        result = await authorize(
             context=context,
             enterprise_id=enterprise_id,
             team_id=team_id,
@@ -84,26 +69,29 @@ if _fallback_bot_token:
         try:
             fallback_client = AsyncWebClient(
                 base_url=os.environ.get("SLACK_API_URL", "https://slack.com/api"),
-                token=_fallback_bot_token,
+                token=bot_token,
             )
             auth_test = await fallback_client.auth_test()
             return AuthorizeResult.from_auth_test_response(
                 auth_test_response=auth_test,
-                bot_token=_fallback_bot_token,
+                bot_token=bot_token,
             )
         except Exception:
             logger.exception("Fallback bot token auth.test failed")
             return None
 
-    oauth_settings.authorize = _authorize_with_fallback_bot_token
+    return authorize_with_fallback_bot_token
+
+
+_fallback_bot_token = os.environ.get("SLACK_BOT_TOKEN")
+
+if _fallback_bot_token:
+    oauth_settings.authorize = with_fallback_bot_token(
+        oauth_settings.authorize, _fallback_bot_token
+    )
 
 
 class WaitUntilLazyListenerRunner(AsyncioLazyListenerRunner):
-    """Run each lazy listener as a task that keeps the Vercel Function alive.
-
-    Outside of Vercel, wait_until does nothing and the task runs on the loop.
-    """
-
     def start(
         self, function: Callable[..., Awaitable[None]], request: AsyncBoltRequest
     ) -> None:
@@ -116,10 +104,6 @@ class WaitUntilLazyListenerRunner(AsyncioLazyListenerRunner):
         )
         wait_until(task)
 
-
-# ---------------------------------------------------------------------------
-# App
-# ---------------------------------------------------------------------------
 
 app = AsyncApp(
     signing_secret=os.environ.get("SLACK_SIGNING_SECRET"),

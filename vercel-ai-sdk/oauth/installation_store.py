@@ -14,12 +14,6 @@ logger = logging.getLogger(__name__)
 
 
 class BlobInstallationStore(AsyncInstallationStore):
-    """Installation store backed by private Vercel Blob storage.
-
-    Keeps the latest bot and installer data per workspace or org, using the
-    same file names as slack_sdk's FileInstallationStore.
-    """
-
     def __init__(self, blob=vercel_blob):
         self._blob = blob
 
