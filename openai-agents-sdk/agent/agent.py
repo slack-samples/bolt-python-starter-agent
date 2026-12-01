@@ -53,6 +53,8 @@ logger = logging.getLogger(__name__)
 
 SLACK_MCP_URL = "https://mcp.slack.com/mcp"
 
+MAX_TURNS = 50
+
 agent = Agent[AgentDeps](
     name="Starter Agent",
     instructions=SYSTEM_PROMPT,
@@ -68,7 +70,7 @@ def run_agent(input_items, deps):
         return asyncio.run(_run_with_mcp(input_items, deps))
 
     logger.info("Slack MCP Server disabled (no user_token)")
-    return Runner.run_sync(agent, input=input_items, context=deps)
+    return Runner.run_sync(agent, input=input_items, context=deps, max_turns=MAX_TURNS)
 
 
 async def _run_with_mcp(input_items, deps):
@@ -81,4 +83,6 @@ async def _run_with_mcp(input_items, deps):
     )
     async with mcp_server:
         agent_with_mcp = agent.clone(mcp_servers=[mcp_server])
-        return await Runner.run(agent_with_mcp, input=input_items, context=deps)
+        return await Runner.run(
+            agent_with_mcp, input=input_items, context=deps, max_turns=MAX_TURNS
+        )
