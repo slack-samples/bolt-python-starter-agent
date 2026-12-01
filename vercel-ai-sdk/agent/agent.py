@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Awaitable, Callable
 
 import ai
 
@@ -59,6 +60,7 @@ async def run_agent(
     text: str,
     deps: AgentDeps,
     message_history: list[ai.messages.Message] | None = None,
+    is_stopped: Callable[[], Awaitable[bool]] | None = None,
 ) -> tuple[str, list[ai.messages.Message]]:
     agent_deps_var.set(deps)
 
@@ -79,8 +81,13 @@ async def run_agent(
     ]
 
     async with ai.Agent(tools=tools).run(ai.get_model(MODEL), messages) as stream:
-        async for _ in stream:
-            pass
+        async for event in stream:
+            if (
+                isinstance(event, ai.types.events.StreamStart)
+                and is_stopped
+                and await is_stopped()
+            ):
+                raise RuntimeError("The run was stopped")
 
     conversation = [message for message in stream.messages if message.role != "system"]
     return stream.output, conversation

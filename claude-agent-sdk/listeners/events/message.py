@@ -8,7 +8,7 @@ from slack_sdk.web.async_client import AsyncWebClient
 
 from agent import AgentDeps, run_agent
 from listeners.views.feedback_builder import build_feedback_blocks
-from thread_context import session_store
+from thread_context import run_store, session_store
 
 
 async def handle_message(
@@ -44,6 +44,7 @@ async def handle_message(
         # Top-level channel messages are handled by app_mentioned
         return
 
+    stopped = run_store.start(context.channel_id, event.get("thread_ts") or event["ts"])
     try:
         channel_id = context.channel_id
         text = event.get("text", "")
@@ -77,8 +78,10 @@ async def handle_message(
             user_token=context.user_token,
         )
         response_text, new_session_id = await run_agent(
-            text, session_id=existing_session_id, deps=deps
+            text, session_id=existing_session_id, deps=deps, stopped=stopped
         )
+        if stopped.is_set():
+            return
 
         # Stream response in thread with feedback buttons
         streamer = await say_stream()
@@ -93,8 +96,14 @@ async def handle_message(
             )
 
     except Exception as e:
+        if stopped.is_set():
+            return
         logger.exception("Failed to handle message")
         await say(
             text=f":warning: Something went wrong! ({e})",
             thread_ts=event.get("thread_ts") or event.get("ts"),
+        )
+    finally:
+        run_store.finish(
+            context.channel_id, event.get("thread_ts") or event["ts"], stopped
         )

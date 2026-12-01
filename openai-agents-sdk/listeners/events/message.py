@@ -5,7 +5,7 @@ from slack_sdk import WebClient
 
 from agent import AgentDeps, run_agent
 from listeners.views.feedback_builder import build_feedback_blocks
-from thread_context import conversation_store
+from thread_context import conversation_store, run_store
 
 
 def handle_message(
@@ -41,6 +41,7 @@ def handle_message(
         # Top-level channel messages are handled by app_mentioned
         return
 
+    stopped = run_store.start(context.channel_id, event.get("thread_ts") or event["ts"])
     try:
         channel_id = context.channel_id
         text = event.get("text", "")
@@ -78,7 +79,9 @@ def handle_message(
             message_ts=event["ts"],
             user_token=context.user_token,
         )
-        result = run_agent(input_items, deps)
+        result = run_agent(input_items, deps, stopped=stopped)
+        if stopped.is_set():
+            return
 
         # Stream response in thread with feedback buttons
         streamer = say_stream()
@@ -92,8 +95,14 @@ def handle_message(
         )
 
     except Exception as e:
+        if stopped.is_set():
+            return
         logger.exception("Failed to handle message")
         say(
             text=f":warning: Something went wrong! ({e})",
             thread_ts=event.get("thread_ts") or event.get("ts"),
+        )
+    finally:
+        run_store.finish(
+            context.channel_id, event.get("thread_ts") or event["ts"], stopped
         )

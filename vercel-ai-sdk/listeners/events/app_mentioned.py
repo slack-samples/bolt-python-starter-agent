@@ -9,7 +9,7 @@ from slack_sdk.web.async_client import AsyncWebClient
 
 from agent import AgentDeps, run_agent
 from listeners.views.feedback_builder import build_feedback_blocks
-from thread_context import conversation_store
+from thread_context import conversation_store, stop_store
 
 
 async def handle_app_mentioned(
@@ -22,6 +22,12 @@ async def handle_app_mentioned(
     set_status: AsyncSetStatus,
 ):
     """Handle @mentions in channels."""
+
+    async def is_stopped() -> bool:
+        return await stop_store.is_stopped(
+            context.channel_id, event.get("thread_ts") or event["ts"], event["ts"]
+        )
+
     try:
         channel_id = context.channel_id
         text = event.get("text", "")
@@ -64,8 +70,10 @@ async def handle_app_mentioned(
             user_token=context.user_token,
         )
         response_text, messages = await run_agent(
-            cleaned_text, deps, message_history=history
+            cleaned_text, deps, message_history=history, is_stopped=is_stopped
         )
+        if await is_stopped():
+            return
 
         # Stream response in thread with feedback buttons
         streamer = await say_stream()
@@ -79,6 +87,8 @@ async def handle_app_mentioned(
         )
 
     except Exception as e:
+        if await is_stopped():
+            return
         logger.exception("Failed to handle app mention")
         await say(
             text=f":warning: Something went wrong! ({e})",

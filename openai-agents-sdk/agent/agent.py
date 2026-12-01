@@ -1,7 +1,8 @@
 import asyncio
 import logging
+import threading
 
-from agents import Agent, Runner
+from agents import Agent, RunHooks, Runner
 from agents.mcp import MCPServerStreamableHttp
 
 from agent.deps import AgentDeps
@@ -63,17 +64,37 @@ agent = Agent[AgentDeps](
 )
 
 
-def run_agent(input_items, deps):
+class StopHooks(RunHooks[AgentDeps]):
+    """End the run at its next model or tool call once the stop button sets `stopped`."""
+
+    def __init__(self, stopped: threading.Event):
+        self.stopped = stopped
+
+    async def on_llm_start(self, context, agent, system_prompt, input_items):
+        self._raise_if_stopped()
+
+    async def on_tool_start(self, context, agent, tool):
+        self._raise_if_stopped()
+
+    def _raise_if_stopped(self):
+        if self.stopped.is_set():
+            raise RuntimeError("The run was stopped")
+
+
+def run_agent(input_items, deps, stopped=None):
     """Run the agent, optionally connecting to the Slack MCP server."""
+    hooks = StopHooks(stopped) if stopped else None
     if deps.user_token:
         logger.info("Slack MCP Server enabled (user_token present)")
-        return asyncio.run(_run_with_mcp(input_items, deps))
+        return asyncio.run(_run_with_mcp(input_items, deps, hooks))
 
     logger.info("Slack MCP Server disabled (no user_token)")
-    return Runner.run_sync(agent, input=input_items, context=deps, max_turns=MAX_TURNS)
+    return Runner.run_sync(
+        agent, input=input_items, context=deps, max_turns=MAX_TURNS, hooks=hooks
+    )
 
 
-async def _run_with_mcp(input_items, deps):
+async def _run_with_mcp(input_items, deps, hooks):
     """Run the agent with the Slack MCP Server connected."""
     mcp_server = MCPServerStreamableHttp(
         params={
@@ -84,5 +105,9 @@ async def _run_with_mcp(input_items, deps):
     async with mcp_server:
         agent_with_mcp = agent.clone(mcp_servers=[mcp_server])
         return await Runner.run(
-            agent_with_mcp, input=input_items, context=deps, max_turns=MAX_TURNS
+            agent_with_mcp,
+            input=input_items,
+            context=deps,
+            max_turns=MAX_TURNS,
+            hooks=hooks,
         )
