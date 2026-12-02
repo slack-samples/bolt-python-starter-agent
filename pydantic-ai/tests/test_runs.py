@@ -7,7 +7,7 @@ class TestRunStore:
         earlier = runs.start("C123", "1.0", "2.0")
         newer = runs.start("C123", "1.0", "4.0")
 
-        runs.stop("C123", "1.0", "3.0")
+        runs.stop_before("C123", "1.0", "3.0")
 
         assert earlier.cancelled
         assert not newer.cancelled

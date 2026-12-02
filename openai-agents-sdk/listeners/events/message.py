@@ -53,7 +53,6 @@ def handle_message(
         # Get conversation history
         history = conversation_store.get_history(channel_id, thread_ts, context.user_id)
 
-        # Mark the session processing, which shows the stop button
         client.agents_sessions_setStatus(
             channel_id=channel_id, thread_ts=thread_ts, status="processing"
         )

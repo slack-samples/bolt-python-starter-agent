@@ -12,7 +12,9 @@ async def ack_event(ack: AsyncAck):
 
 
 def register(app: AsyncApp):
-    app.event("agent_session_stopped")(handle_agent_session_stopped)
+    app.event("agent_session_stopped")(
+        ack=ack_event, lazy=[handle_agent_session_stopped]
+    )
     app.event("app_home_opened")(handle_app_home_opened)
     app.event("app_mention")(ack=ack_event, lazy=[handle_app_mentioned])
     app.event("message")(ack=ack_event, lazy=[handle_message])

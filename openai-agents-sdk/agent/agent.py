@@ -65,8 +65,6 @@ agent = Agent[AgentDeps](
 
 
 class StopHooks(RunHooks[AgentDeps]):
-    """End the run at its next model or tool call once the stop button sets `stopped`."""
-
     def __init__(self, stopped: threading.Event):
         self.stopped = stopped
 

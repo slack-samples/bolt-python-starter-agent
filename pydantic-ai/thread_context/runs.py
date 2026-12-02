@@ -4,8 +4,6 @@ from pydantic_ai import CancellationToken
 
 
 class RunStore:
-    """In-flight agent runs, keyed by channel and thread, so the stop button can cancel them."""
-
     def __init__(self):
         self._runs: dict[str, dict[CancellationToken, str]] = {}
         self._lock = threading.Lock()
@@ -26,8 +24,7 @@ class RunStore:
             if not runs:
                 self._runs.pop(key, None)
 
-    def stop(self, channel_id: str, thread_ts: str, stopped_ts: str) -> None:
-        """Cancel the thread's runs for messages from before the stop, so a newer run keeps going."""
+    def stop_before(self, channel_id: str, thread_ts: str, stopped_ts: str) -> None:
         key = f"{channel_id}:{thread_ts}"
         with self._lock:
             runs = self._runs.get(key, {})

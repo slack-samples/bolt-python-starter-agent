@@ -37,7 +37,6 @@ def handle_app_mentioned(
             )
             return
 
-        # Mark the session processing, which shows the stop button
         client.agents_sessions_setStatus(
             channel_id=channel_id, thread_ts=thread_ts, status="processing"
         )

@@ -7,12 +7,6 @@ logger = logging.getLogger(__name__)
 
 
 class StopStore:
-    """Stop button presses, keyed by channel and thread.
-
-    On Vercel the stop arrives in a different function invocation than the run it
-    stops, so runs check this shared cache instead of memory.
-    """
-
     def __init__(self, cache: AsyncCache | None = None, ttl_seconds: int = 3600):
         if cache is None:
             cache = AsyncRuntimeCache(namespace="stops")

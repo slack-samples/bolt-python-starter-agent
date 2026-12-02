@@ -45,6 +45,25 @@ class TestAgentSessionStopped:
         )
 
     @pytest.mark.asyncio
+    async def test_confirms_and_leaves_processing_when_the_stop_cannot_be_saved(
+        self,
+    ):
+        with (
+            patch.object(
+                stop_store, "stop", AsyncMock(side_effect=RuntimeError("cache down"))
+            ),
+            pytest.raises(RuntimeError),
+        ):
+            await self.stop("1.0")
+
+        self.fake_client.agents_sessions_setStatus.assert_called_once_with(
+            channel_id="C_STOPPED", thread_ts="1.0", status="active"
+        )
+        self.fake_client.chat_postMessage.assert_called_once_with(
+            channel="C_STOPPED", thread_ts="1.0", text="Stopped."
+        )
+
+    @pytest.mark.asyncio
     async def test_a_stopped_run_posts_nothing_more(self):
         async def stop_mid_run(*_args, **_kwargs):
             await self.stop("2.5")

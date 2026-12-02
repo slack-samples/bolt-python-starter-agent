@@ -142,7 +142,6 @@ async def run_agent(
 async def _interrupt_when_stopped(
     client: ClaudeSDKClient, stopped: asyncio.Event | None
 ) -> None:
-    """Interrupt the run once the stop button sets `stopped`."""
     if stopped is None:
         return
     await stopped.wait()

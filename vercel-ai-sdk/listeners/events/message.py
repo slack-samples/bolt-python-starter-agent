@@ -57,7 +57,6 @@ async def handle_message(
             channel_id, thread_ts, context.user_id
         )
 
-        # Mark the session processing, which shows the stop button
         await client.agents_sessions_setStatus(
             channel_id=channel_id, thread_ts=thread_ts, status="processing"
         )
