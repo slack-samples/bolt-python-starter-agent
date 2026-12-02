@@ -18,7 +18,8 @@ test = [
     "pytest-asyncio==1.5.0",
 ]
 dev = [
-    "bolt-python-starter-agent-vercel[test]",
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
     "ruff==0.17.4",
 ]
 
