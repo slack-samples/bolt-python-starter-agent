@@ -57,7 +57,6 @@ class TestAgentSessionStopped:
                 logger=test_logger,
                 say=say,
                 say_stream=say_stream,
-                set_status=Mock(),
             )
 
         say.assert_not_called()

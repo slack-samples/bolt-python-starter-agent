@@ -1,5 +1,5 @@
 import logging
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import AsyncMock, Mock, call, patch
 
 import ai
 import pytest
@@ -23,6 +23,7 @@ class TestMessage:
 
     def setup_method(self):
         self.fake_client = Mock(AsyncWebClient)
+        self.fake_client.agents_sessions_setStatus = AsyncMock()
         self.fake_client.reactions_add = AsyncMock()
         self.fake_context = Mock(AsyncBoltContext)
         self.fake_context.bot_user_id = "UBOT"
@@ -47,7 +48,6 @@ class TestMessage:
                 logger=test_logger,
                 say=AsyncMock(),
                 say_stream=Mock(),
-                set_status=AsyncMock(),
             )
         return fake_run_agent
 
@@ -56,6 +56,10 @@ class TestMessage:
         fake_run_agent = await self.handle("and then?")
 
         fake_run_agent.assert_called_once()
+        assert self.fake_client.agents_sessions_setStatus.call_args_list == [
+            call(channel_id="C123", thread_ts="1.0", status="processing"),
+            call(channel_id="C123", thread_ts="1.0", status="active"),
+        ]
 
     @pytest.mark.asyncio
     async def test_skips_thread_reply_that_mentions_the_agent(self):
@@ -104,7 +108,6 @@ class TestMessage:
                 say_stream=AsyncMock(
                     return_value=Mock(append=AsyncMock(), stop=AsyncMock())
                 ),
-                set_status=AsyncMock(),
             )
 
         assert (

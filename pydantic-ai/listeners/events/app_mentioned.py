@@ -1,7 +1,7 @@
 import re
 from logging import Logger
 
-from slack_bolt import BoltContext, Say, SayStream, SetStatus
+from slack_bolt import BoltContext, Say, SayStream
 from slack_sdk import WebClient
 
 from agent import AgentDeps, run_agent
@@ -16,7 +16,6 @@ def handle_app_mentioned(
     logger: Logger,
     say: Say,
     say_stream: SayStream,
-    set_status: SetStatus,
 ):
     """Handle @mentions in channels."""
     run = run_store.start(context.channel_id, event.get("thread_ts") or event["ts"])
@@ -36,16 +35,9 @@ def handle_app_mentioned(
             )
             return
 
-        # Set assistant thread status with loading messages
-        set_status(
-            status="Thinking...",
-            loading_messages=[
-                "Teaching the hamsters to type faster…",
-                "Untangling the internet cables…",
-                "Consulting the office goldfish…",
-                "Polishing up the response just for you…",
-                "Convincing the AI to stop overthinking…",
-            ],
+        # Mark the session processing, which shows the stop button
+        client.agents_sessions_setStatus(
+            channel_id=channel_id, thread_ts=thread_ts, status="processing"
         )
 
         # Get conversation history
@@ -84,6 +76,11 @@ def handle_app_mentioned(
         say(
             text=f":warning: Something went wrong! ({e})",
             thread_ts=event.get("thread_ts") or event["ts"],
+        )
+        client.agents_sessions_setStatus(
+            channel_id=context.channel_id,
+            thread_ts=event.get("thread_ts") or event["ts"],
+            status="active",
         )
     finally:
         run_store.finish(context.channel_id, event.get("thread_ts") or event["ts"], run)

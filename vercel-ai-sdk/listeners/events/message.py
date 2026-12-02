@@ -3,7 +3,6 @@ from logging import Logger
 from slack_bolt.context.async_context import AsyncBoltContext
 from slack_bolt.context.say.async_say import AsyncSay
 from slack_bolt.context.say_stream.async_say_stream import AsyncSayStream
-from slack_bolt.context.set_status.async_set_status import AsyncSetStatus
 from slack_sdk.web.async_client import AsyncWebClient
 
 from agent import AgentDeps, run_agent
@@ -18,7 +17,6 @@ async def handle_message(
     logger: Logger,
     say: AsyncSay,
     say_stream: AsyncSayStream,
-    set_status: AsyncSetStatus,
 ):
     """Handle messages sent to the agent via DM or in threads the bot is part of."""
     # Skip message subtypes (edits, deletes, etc.) and bot messages.
@@ -59,16 +57,9 @@ async def handle_message(
             channel_id, thread_ts, context.user_id
         )
 
-        # Set assistant thread status with loading messages
-        await set_status(
-            status="Thinking...",
-            loading_messages=[
-                "Teaching the hamsters to type faster…",
-                "Untangling the internet cables…",
-                "Consulting the office goldfish…",
-                "Polishing up the response just for you…",
-                "Convincing the AI to stop overthinking…",
-            ],
+        # Mark the session processing, which shows the stop button
+        await client.agents_sessions_setStatus(
+            channel_id=channel_id, thread_ts=thread_ts, status="processing"
         )
 
         # Run the agent with deps for tool access
@@ -105,4 +96,9 @@ async def handle_message(
         await say(
             text=f":warning: Something went wrong! ({e})",
             thread_ts=event.get("thread_ts") or event.get("ts"),
+        )
+        await client.agents_sessions_setStatus(
+            channel_id=context.channel_id,
+            thread_ts=event.get("thread_ts") or event["ts"],
+            status="active",
         )

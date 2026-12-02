@@ -15,6 +15,7 @@ class TestAppMentioned:
     def setup_method(self):
         session_store.set_session("C234", "1.0", "U123", "session-1")
         self.fake_client = Mock(AsyncWebClient)
+        self.fake_client.agents_sessions_setStatus = AsyncMock()
         self.fake_client.reactions_add = AsyncMock()
         self.fake_context = Mock(AsyncBoltContext)
         self.fake_context.bot_user_id = "UBOT"
@@ -42,7 +43,6 @@ class TestAppMentioned:
                 say_stream=AsyncMock(
                     return_value=Mock(append=AsyncMock(), stop=AsyncMock())
                 ),
-                set_status=AsyncMock(),
             )
 
         assert fake_run_agent.call_args.kwargs["session_id"] is None

@@ -1,5 +1,5 @@
 import logging
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 from slack_bolt import BoltContext
 from slack_sdk import WebClient
@@ -38,7 +38,6 @@ class TestMessage:
                 logger=test_logger,
                 say=Mock(),
                 say_stream=Mock(),
-                set_status=Mock(),
             )
         return fake_run_agent
 
@@ -46,6 +45,10 @@ class TestMessage:
         fake_run_agent = self.handle("and then?")
 
         fake_run_agent.assert_called_once()
+        assert self.fake_client.agents_sessions_setStatus.call_args_list == [
+            call(channel_id="C123", thread_ts="1.0", status="processing"),
+            call(channel_id="C123", thread_ts="1.0", status="active"),
+        ]
 
     def test_skips_thread_reply_that_mentions_the_agent(self):
         fake_run_agent = self.handle("<@UBOT> and then?")
@@ -92,7 +95,6 @@ class TestMessage:
                 logger=test_logger,
                 say=Mock(),
                 say_stream=Mock(),
-                set_status=Mock(),
             )
 
         assert conversation_store.get_history("C123", "1.0", "U123") == ["second"]
