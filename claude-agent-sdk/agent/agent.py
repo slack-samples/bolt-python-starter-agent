@@ -1,4 +1,5 @@
 import asyncio
+import logging
 
 from claude_agent_sdk import (
     AssistantMessage,
@@ -13,6 +14,8 @@ from claude_agent_sdk.types import McpHttpServerConfig
 from agent.context import agent_deps_var
 from agent.deps import AgentDeps
 from agent.tools import add_emoji_reaction_tool
+
+logger = logging.getLogger(__name__)
 
 SYSTEM_PROMPT = """\
 You are a friendly Slack assistant. You help people by answering questions, \
@@ -84,6 +87,9 @@ async def run_agent(
     Returns:
         A tuple of (response_text, new_session_id).
     """
+    if stopped is not None and stopped.is_set():
+        return "", session_id
+
     if deps:
         agent_deps_var.set(deps)
 
@@ -140,4 +146,7 @@ async def _interrupt_when_stopped(
     if stopped is None:
         return
     await stopped.wait()
-    await client.interrupt()
+    try:
+        await client.interrupt()
+    except Exception:
+        logger.exception("Failed to interrupt the run")

@@ -29,12 +29,12 @@ class StopStore:
     ) -> bool:
         """Whether the thread was stopped after the message at `message_ts`, so a later message starts fresh.
 
-        A cache that can't be read counts as not stopped, so the run's own reply or
-        error still posts.
+        A cache that can't be read, or holds a value that isn't a timestamp, counts as
+        not stopped, so the run's own reply or error still posts.
         """
         try:
             stopped_ts = await self._cache.get(f"{channel_id}:{thread_ts}")
+            return isinstance(stopped_ts, str) and float(stopped_ts) > float(message_ts)
         except Exception:
             logger.exception("Failed to read the stop marker")
             return False
-        return isinstance(stopped_ts, str) and float(stopped_ts) > float(message_ts)

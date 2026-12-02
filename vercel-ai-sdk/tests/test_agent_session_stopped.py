@@ -1,5 +1,5 @@
 import logging
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import AsyncMock, Mock, call, patch
 
 import pytest
 from slack_bolt.context.async_context import AsyncBoltContext
@@ -48,7 +48,7 @@ class TestAgentSessionStopped:
     async def test_a_stopped_run_posts_nothing_more(self):
         async def stop_mid_run(*_args, **_kwargs):
             await self.stop("2.5")
-            return ("Done.", [])
+            raise RuntimeError("The run was stopped")
 
         context = Mock(AsyncBoltContext)
         context.channel_id = "C_STOPPED"
@@ -59,7 +59,7 @@ class TestAgentSessionStopped:
         with patch(
             "listeners.events.app_mentioned.run_agent",
             AsyncMock(side_effect=stop_mid_run),
-        ):
+        ) as fake_run_agent:
             await handle_app_mentioned(
                 client=self.fake_client,
                 context=context,
@@ -72,3 +72,8 @@ class TestAgentSessionStopped:
         say.assert_not_called()
         say_stream.assert_not_called()
         self.fake_client.chat_postMessage.assert_called_once()
+        assert await fake_run_agent.call_args.kwargs["is_stopped"]()
+        assert self.fake_client.agents_sessions_setStatus.call_args_list == [
+            call(channel_id="C_STOPPED", thread_ts="2.5", status="processing"),
+            call(channel_id="C_STOPPED", thread_ts="2.5", status="active"),
+        ]

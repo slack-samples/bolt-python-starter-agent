@@ -338,7 +338,7 @@ The `tools` directory contains one example tool (emoji reaction) defined using t
 
 The `store.py` file implements a thread-safe in-memory session ID store, keyed by channel, thread, and user, so each person in a thread has their own conversation. The Claude Agent SDK manages conversation history server-side via sessions, so only session IDs need to be tracked locally for resuming conversations.
 
-The `runs.py` file tracks each in-flight run by channel and thread with an `asyncio.Event`, which the stop button sets to interrupt the Claude Agent SDK client.
+The `runs.py` file tracks each in-flight run by channel and thread with an `asyncio.Event`, which the stop button sets to interrupt the Claude Agent SDK client. A stop ends only the runs for messages from before it, so a message sent after the stop still gets an answer.
 
 ## Troubleshooting
 

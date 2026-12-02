@@ -352,7 +352,7 @@ The `tools` directory contains one example tool (emoji reaction) that the agent 
 
 The `store.py` file implements a thread-safe in-memory conversation history store, keyed by channel, thread, and user, so each person in a thread has their own conversation. This enables multi-turn conversations where the agent remembers previous context within a thread.
 
-The `runs.py` file tracks each in-flight run by channel and thread with a Pydantic AI `CancellationToken`, so the stop button can cancel it from another thread.
+The `runs.py` file tracks each in-flight run by channel and thread with a Pydantic AI `CancellationToken`, so the stop button can cancel it from another thread. A stop ends only the runs for messages from before it, so a message sent after the stop still gets an answer.
 
 ## Troubleshooting
 

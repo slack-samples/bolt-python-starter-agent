@@ -18,7 +18,9 @@ def handle_app_mentioned(
     say_stream: SayStream,
 ):
     """Handle @mentions in channels."""
-    stopped = run_store.start(context.channel_id, event.get("thread_ts") or event["ts"])
+    stopped = run_store.start(
+        context.channel_id, event.get("thread_ts") or event["ts"], event["ts"]
+    )
     try:
         channel_id = context.channel_id
         text = event.get("text", "")
@@ -77,15 +79,17 @@ def handle_app_mentioned(
         if stopped.is_set():
             return
         logger.exception("Failed to handle app mention")
-        say(
-            text=f":warning: Something went wrong! ({e})",
-            thread_ts=event.get("thread_ts") or event["ts"],
-        )
-        client.agents_sessions_setStatus(
-            channel_id=context.channel_id,
-            thread_ts=event.get("thread_ts") or event["ts"],
-            status="active",
-        )
+        try:
+            say(
+                text=f":warning: Something went wrong! ({e})",
+                thread_ts=event.get("thread_ts") or event["ts"],
+            )
+        finally:
+            client.agents_sessions_setStatus(
+                channel_id=context.channel_id,
+                thread_ts=event.get("thread_ts") or event["ts"],
+                status="active",
+            )
     finally:
         run_store.finish(
             context.channel_id, event.get("thread_ts") or event["ts"], stopped

@@ -40,7 +40,9 @@ def handle_message(
         # Top-level channel messages are handled by app_mentioned
         return
 
-    stopped = run_store.start(context.channel_id, event.get("thread_ts") or event["ts"])
+    stopped = run_store.start(
+        context.channel_id, event.get("thread_ts") or event["ts"], event["ts"]
+    )
     try:
         channel_id = context.channel_id
         text = event.get("text", "")
@@ -90,15 +92,17 @@ def handle_message(
         if stopped.is_set():
             return
         logger.exception("Failed to handle message")
-        say(
-            text=f":warning: Something went wrong! ({e})",
-            thread_ts=event.get("thread_ts") or event.get("ts"),
-        )
-        client.agents_sessions_setStatus(
-            channel_id=context.channel_id,
-            thread_ts=event.get("thread_ts") or event["ts"],
-            status="active",
-        )
+        try:
+            say(
+                text=f":warning: Something went wrong! ({e})",
+                thread_ts=event.get("thread_ts") or event.get("ts"),
+            )
+        finally:
+            client.agents_sessions_setStatus(
+                channel_id=context.channel_id,
+                thread_ts=event.get("thread_ts") or event["ts"],
+                status="active",
+            )
     finally:
         run_store.finish(
             context.channel_id, event.get("thread_ts") or event["ts"], stopped

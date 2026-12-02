@@ -21,12 +21,17 @@ class TestAgentSessionStopped:
     async def stop(self):
         await handle_agent_session_stopped(
             client=self.fake_client,
-            event={"channel": "C123", "thread_ts": "1.0", "streaming_message_ts": []},
+            event={
+                "channel": "C123",
+                "thread_ts": "1.0",
+                "event_ts": "3.0",
+                "streaming_message_ts": [],
+            },
         )
 
     @pytest.mark.asyncio
     async def test_stops_the_thread_run_confirms_and_leaves_processing(self):
-        stopped = run_store.start("C123", "1.0")
+        stopped = run_store.start("C123", "1.0", "2.0")
 
         await self.stop()
 
@@ -53,7 +58,7 @@ class TestAgentSessionStopped:
         with patch(
             "listeners.events.app_mentioned.run_agent",
             AsyncMock(side_effect=stop_mid_run),
-        ):
+        ) as fake_run_agent:
             await handle_app_mentioned(
                 client=self.fake_client,
                 context=context,
@@ -66,3 +71,4 @@ class TestAgentSessionStopped:
         say.assert_not_called()
         say_stream.assert_not_called()
         self.fake_client.chat_postMessage.assert_called_once()
+        assert fake_run_agent.call_args.kwargs["stopped"].is_set()

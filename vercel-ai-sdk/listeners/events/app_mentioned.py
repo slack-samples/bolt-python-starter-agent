@@ -81,12 +81,14 @@ async def handle_app_mentioned(
         if await is_stopped():
             return
         logger.exception("Failed to handle app mention")
-        await say(
-            text=f":warning: Something went wrong! ({e})",
-            thread_ts=event.get("thread_ts") or event["ts"],
-        )
-        await client.agents_sessions_setStatus(
-            channel_id=context.channel_id,
-            thread_ts=event.get("thread_ts") or event["ts"],
-            status="active",
-        )
+        try:
+            await say(
+                text=f":warning: Something went wrong! ({e})",
+                thread_ts=event.get("thread_ts") or event["ts"],
+            )
+        finally:
+            await client.agents_sessions_setStatus(
+                channel_id=context.channel_id,
+                thread_ts=event.get("thread_ts") or event["ts"],
+                status="active",
+            )
