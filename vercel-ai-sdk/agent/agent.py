@@ -78,9 +78,19 @@ async def run_agent(
         ai.user_message(text),
     ]
 
-    async with ai.Agent(tools=tools).run(ai.get_model(MODEL), messages) as stream:
-        async for _ in stream:
-            pass
+    try:
+        async with ai.Agent(tools=tools).run(ai.get_model(MODEL), messages) as stream:
+            async for _ in stream:
+                pass
+    except ExceptionGroup as group:
+        raise _root_cause(group) from group
 
     conversation = [message for message in stream.messages if message.role != "system"]
     return stream.output, conversation
+
+
+def _root_cause(error: BaseException) -> BaseException:
+    """The first error inside nested exception groups, which says what actually failed."""
+    while isinstance(error, BaseExceptionGroup):
+        error = error.exceptions[0]
+    return error
