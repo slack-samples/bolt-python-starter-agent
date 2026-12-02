@@ -1,5 +1,5 @@
 [project]
-name = "bolt-python-support-agent-pydantic"
+name = "bolt-python-starter-agent-pydantic"
 version = "0.1.0"
 requires-python = ">=3.10"
 dependencies = [
