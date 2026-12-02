@@ -1,5 +1,5 @@
 [project]
-name = "bolt-python-support-agent-openai-agentkit"
+name = "bolt-python-starter-agent-openai"
 version = "0.1.0"
 requires-python = ">=3.10"
 dependencies = [
@@ -15,7 +15,7 @@ test = [
     "pytest==9.2.0",
 ]
 dev = [
-    "bolt-python-support-agent-openai-agentkit[test]",
+    "pytest==9.2.0",
     "ruff==0.17.6",
 ]
 
