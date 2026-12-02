@@ -64,7 +64,7 @@ async def run_agent(
 ) -> tuple[str, list[ai.messages.Message]]:
     agent_deps_var.set(deps)
     try:
-        return await _run(text, deps, message_history)
+        return await _run(text, deps, message_history, is_stopped)
     except ExceptionGroup as group:
         failure = _only_error(group)
     raise failure
@@ -74,6 +74,7 @@ async def _run(
     text: str,
     deps: AgentDeps,
     message_history: list[ai.messages.Message] | None,
+    is_stopped: Callable[[], Awaitable[bool]] | None,
 ) -> tuple[str, list[ai.messages.Message]]:
     tools = [add_emoji_reaction]
     if deps.user_token:
