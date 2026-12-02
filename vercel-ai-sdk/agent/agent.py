@@ -61,7 +61,18 @@ async def run_agent(
     message_history: list[ai.messages.Message] | None = None,
 ) -> tuple[str, list[ai.messages.Message]]:
     agent_deps_var.set(deps)
+    try:
+        return await _run(text, deps, message_history)
+    except ExceptionGroup as group:
+        failure = _only_error(group)
+    raise failure
 
+
+async def _run(
+    text: str,
+    deps: AgentDeps,
+    message_history: list[ai.messages.Message] | None,
+) -> tuple[str, list[ai.messages.Message]]:
     tools = [add_emoji_reaction]
     if deps.user_token:
         logger.info("Slack MCP Server enabled (user_token present)")
@@ -84,3 +95,10 @@ async def run_agent(
 
     conversation = [message for message in stream.messages if message.role != "system"]
     return stream.output, conversation
+
+
+def _only_error(error: BaseException) -> BaseException:
+    """The error inside groups that hold just one, matching how the AI SDK unwraps its own."""
+    while isinstance(error, BaseExceptionGroup) and len(error.exceptions) == 1:
+        error = error.exceptions[0]
+    return error
