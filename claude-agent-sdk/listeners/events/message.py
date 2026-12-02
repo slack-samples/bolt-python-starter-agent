@@ -7,7 +7,7 @@ from slack_bolt.context.set_status.async_set_status import AsyncSetStatus
 from slack_sdk.web.async_client import AsyncWebClient
 
 from agent import AgentDeps, run_agent
-from listeners.views.feedback_builder import build_feedback_blocks
+from listeners.events.stream_reply import stream_reply
 from thread_context import session_store
 
 
@@ -81,10 +81,7 @@ async def handle_message(
         )
 
         # Stream response in thread with feedback buttons
-        streamer = await say_stream()
-        await streamer.append(markdown_text=response_text)
-        feedback_blocks = build_feedback_blocks()
-        await streamer.stop(blocks=feedback_blocks)
+        await stream_reply(say_stream, response_text)
 
         # Store session ID for future context
         if new_session_id:
