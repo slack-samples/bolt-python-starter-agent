@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
-from unittest.mock import Mock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
+import ai
 import pytest
 
 from agent import AgentDeps, run_agent
@@ -55,3 +56,23 @@ class TestRunAgent:
             await run_agent("hello", deps=Mock(AgentDeps, user_token=None))
 
         assert raised.value is group
+
+    @pytest.mark.asyncio
+    async def test_ends_the_run_at_the_next_step_once_stopped(self):
+        async def stream():
+            yield ai.types.events.StreamStart()
+
+        @asynccontextmanager
+        async def run(*_args):
+            yield stream()
+
+        with (
+            patch("agent.agent.ai.Agent", return_value=Mock(run=run)),
+            patch("agent.agent.ai.get_model"),
+            pytest.raises(RuntimeError, match="The run was stopped"),
+        ):
+            await run_agent(
+                "hello",
+                deps=Mock(AgentDeps, user_token=None),
+                is_stopped=AsyncMock(return_value=True),
+            )

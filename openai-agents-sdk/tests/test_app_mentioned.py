@@ -42,7 +42,6 @@ class TestAppMentioned:
                 logger=test_logger,
                 say=Mock(),
                 say_stream=Mock(),
-                set_status=Mock(),
             )
 
         assert fake_run_agent.call_args.args[0] == "what did you find?"

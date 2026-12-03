@@ -280,6 +280,8 @@ Once the agent is running, there are several ways to interact:
 
 **Assistant Panel** — Click _Add Agent_ in the top-right corner of Slack, select the agent from the list, then pick a suggested prompt or type a message.
 
+**Stop button** — While the agent is thinking, click the stop button on its loading indicator. The agent ends the run at its next model or tool call, confirms the stop in the thread, and posts no reply.
+
 ### Linting
 
 ```sh
@@ -310,6 +312,7 @@ Every incoming request is routed to a "listener". This directory groups each lis
 
 **`/listeners/events`** — Handles incoming events:
 
+- `agent_session_stopped.py` — Stops the thread's runs when the stop button is pressed.
 - `app_home_opened.py` — Publishes the App Home view with a welcome message and MCP status.
 - `app_mentioned.py` — Responds to @mentions in channels.
 - `message.py` — Responds to direct messages from users.
@@ -334,6 +337,8 @@ The `tools` directory contains one example tool (emoji reaction) that the agent 
 ### `/thread_context`
 
 The `store.py` file implements a thread-safe in-memory conversation history store, keyed by channel, thread, and user, so each person in a thread has their own conversation. This enables multi-turn conversations where the agent remembers previous context within a thread.
+
+The `runs.py` file tracks each in-flight run by channel and thread with a `threading.Event`. The stop button sets it, and the run's `StopHooks` in `agent/agent.py` end the run before its next model or tool call. A stop ends only the runs for messages from before it, so a message sent after the stop still gets an answer.
 
 ## Troubleshooting
 

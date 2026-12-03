@@ -1,12 +1,12 @@
 import re
 from logging import Logger
 
-from slack_bolt import BoltContext, Say, SayStream, SetStatus
+from slack_bolt import BoltContext, Say, SayStream
 from slack_sdk import WebClient
 
 from agent import AgentDeps, run_agent
 from listeners.views.feedback_builder import build_feedback_blocks
-from thread_context import conversation_store
+from thread_context import conversation_store, run_store
 
 
 def handle_app_mentioned(
@@ -16,9 +16,11 @@ def handle_app_mentioned(
     logger: Logger,
     say: Say,
     say_stream: SayStream,
-    set_status: SetStatus,
 ):
     """Handle @mentions in channels."""
+    stopped = run_store.start(
+        context.channel_id, event.get("thread_ts") or event["ts"], event["ts"]
+    )
     try:
         channel_id = context.channel_id
         text = event.get("text", "")
@@ -35,16 +37,8 @@ def handle_app_mentioned(
             )
             return
 
-        # Set assistant thread status with loading messages
-        set_status(
-            status="Thinking...",
-            loading_messages=[
-                "Teaching the hamsters to type faster…",
-                "Untangling the internet cables…",
-                "Consulting the office goldfish…",
-                "Polishing up the response just for you…",
-                "Convincing the AI to stop overthinking…",
-            ],
+        client.agents_sessions_setStatus(
+            channel_id=channel_id, thread_ts=thread_ts, status="processing"
         )
 
         # Get conversation history
@@ -65,7 +59,9 @@ def handle_app_mentioned(
             message_ts=event["ts"],
             user_token=context.user_token,
         )
-        result = run_agent(input_items, deps)
+        result = run_agent(input_items, deps, stopped=stopped)
+        if stopped.is_set():
+            return
 
         # Stream response in thread with feedback buttons
         streamer = say_stream()
@@ -79,8 +75,21 @@ def handle_app_mentioned(
         )
 
     except Exception as e:
+        if stopped.is_set():
+            return
         logger.exception("Failed to handle app mention")
-        say(
-            text=f":warning: Something went wrong! ({e})",
-            thread_ts=event.get("thread_ts") or event["ts"],
+        try:
+            say(
+                text=f":warning: Something went wrong! ({e})",
+                thread_ts=event.get("thread_ts") or event["ts"],
+            )
+        finally:
+            client.agents_sessions_setStatus(
+                channel_id=context.channel_id,
+                thread_ts=event.get("thread_ts") or event["ts"],
+                status="active",
+            )
+    finally:
+        run_store.finish(
+            context.channel_id, event.get("thread_ts") or event["ts"], stopped
         )

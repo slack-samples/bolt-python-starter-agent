@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Awaitable, Callable
 
 import ai
 
@@ -59,10 +60,11 @@ async def run_agent(
     text: str,
     deps: AgentDeps,
     message_history: list[ai.messages.Message] | None = None,
+    is_stopped: Callable[[], Awaitable[bool]] | None = None,
 ) -> tuple[str, list[ai.messages.Message]]:
     agent_deps_var.set(deps)
     try:
-        return await _run(text, deps, message_history)
+        return await _run(text, deps, message_history, is_stopped)
     except ExceptionGroup as group:
         failure = _only_error(group)
     raise failure
@@ -72,6 +74,7 @@ async def _run(
     text: str,
     deps: AgentDeps,
     message_history: list[ai.messages.Message] | None,
+    is_stopped: Callable[[], Awaitable[bool]] | None,
 ) -> tuple[str, list[ai.messages.Message]]:
     tools = [add_emoji_reaction]
     if deps.user_token:
@@ -90,8 +93,13 @@ async def _run(
     ]
 
     async with ai.Agent(tools=tools).run(ai.get_model(MODEL), messages) as stream:
-        async for _ in stream:
-            pass
+        async for event in stream:
+            if (
+                isinstance(event, ai.types.events.StreamStart)
+                and is_stopped
+                and await is_stopped()
+            ):
+                raise RuntimeError("The run was stopped")
 
     conversation = [message for message in stream.messages if message.role != "system"]
     return stream.output, conversation

@@ -1,3 +1,6 @@
+import asyncio
+import logging
+
 from claude_agent_sdk import (
     AssistantMessage,
     ClaudeAgentOptions,
@@ -11,6 +14,8 @@ from claude_agent_sdk.types import McpHttpServerConfig
 from agent.context import agent_deps_var
 from agent.deps import AgentDeps
 from agent.tools import add_emoji_reaction_tool
+
+logger = logging.getLogger(__name__)
 
 SYSTEM_PROMPT = """\
 You are a friendly Slack assistant. You help people by answering questions, \
@@ -69,6 +74,7 @@ async def run_agent(
     text: str,
     session_id: str | None = None,
     deps: AgentDeps | None = None,
+    stopped: asyncio.Event | None = None,
 ) -> tuple[str, str | None]:
     """Run the agent with the given text and optional session for context.
 
@@ -76,10 +82,14 @@ async def run_agent(
         text: The user's message text.
         session_id: Optional session ID to resume a previous conversation.
         deps: Optional dependencies for tools that need Slack API access.
+        stopped: Optional event set by the stop button, which interrupts the run.
 
     Returns:
         A tuple of (response_text, new_session_id).
     """
+    if stopped is not None and stopped.is_set():
+        return "", session_id
+
     if deps:
         agent_deps_var.set(deps)
 
@@ -112,14 +122,30 @@ async def run_agent(
 
     async with ClaudeSDKClient(options) as client:
         await client.query(text)
+        interrupt = asyncio.create_task(_interrupt_when_stopped(client, stopped))
 
-        async for message in client.receive_response():
-            if isinstance(message, AssistantMessage):
-                for block in message.content:
-                    if isinstance(block, TextBlock):
-                        response_parts.append(block.text)
-            if isinstance(message, ResultMessage):
-                new_session_id = message.session_id
+        try:
+            async for message in client.receive_response():
+                if isinstance(message, AssistantMessage):
+                    for block in message.content:
+                        if isinstance(block, TextBlock):
+                            response_parts.append(block.text)
+                if isinstance(message, ResultMessage):
+                    new_session_id = message.session_id
+        finally:
+            interrupt.cancel()
 
     response_text = "\n".join(response_parts) if response_parts else ""
     return response_text, new_session_id
+
+
+async def _interrupt_when_stopped(
+    client: ClaudeSDKClient, stopped: asyncio.Event | None
+) -> None:
+    if stopped is None:
+        return
+    await stopped.wait()
+    try:
+        await client.interrupt()
+    except Exception:
+        logger.exception("Failed to interrupt the run")
