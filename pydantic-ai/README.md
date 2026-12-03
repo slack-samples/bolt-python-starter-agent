@@ -130,6 +130,8 @@ cd my-starter-agent
 
 ### Setup your python virtual environment
 
+This app needs Python 3.11 or later.
+
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate  # for Windows OS, .\.venv\Scripts\Activate instead should work
