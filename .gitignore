@@ -1,6 +1,3 @@
-# Build
-.bolt-python-build/
-
 # Claude Code
 .claude/*.local.json
 
