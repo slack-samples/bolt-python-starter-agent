@@ -5,7 +5,7 @@ requires-python = ">=3.10"
 dependencies = [
     "slack-sdk==3.50.0",
     "slack-bolt==1.31.0",
-    "slack-cli-hooks==0.3.0",
+    "slack-cli-hooks==0.4.0",
     "openai-agents==0.26.2",
     "python-dotenv==1.2.4",
 ]
