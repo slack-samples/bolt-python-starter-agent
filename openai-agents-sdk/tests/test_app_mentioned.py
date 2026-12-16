@@ -47,3 +47,27 @@ class TestAppMentioned:
         assert fake_run_agent.call_args.args[0] == "what did you find?"
         assert conversation_store.get_history("C234", "1.0", "U456") == ["second"]
         assert conversation_store.get_history("C234", "1.0", "U123") == ["first"]
+
+    def test_ignores_mentions_from_bots(self):
+        say = Mock()
+        say_stream = Mock()
+        with patch("listeners.events.app_mentioned.run_agent") as fake_run_agent:
+            handle_app_mentioned(
+                client=self.fake_client,
+                context=self.fake_context,
+                event={
+                    "bot_id": "B456",
+                    "channel": "C234",
+                    "text": "<@UBOT> hello",
+                    "ts": "3.0",
+                    "user": "U456",
+                },
+                logger=test_logger,
+                say=say,
+                say_stream=say_stream,
+            )
+
+        fake_run_agent.assert_not_called()
+        say.assert_not_called()
+        say_stream.assert_not_called()
+        self.fake_client.agents_sessions_setStatus.assert_not_called()
