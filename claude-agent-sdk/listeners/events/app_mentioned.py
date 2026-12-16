@@ -20,6 +20,9 @@ async def handle_app_mentioned(
     say_stream: AsyncSayStream,
 ):
     """Handle @mentions in channels."""
+    if event.get("bot_id"):
+        return
+
     stopped = run_store.start(
         context.channel_id, event.get("thread_ts") or event["ts"], event["ts"]
     )

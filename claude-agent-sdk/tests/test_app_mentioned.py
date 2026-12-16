@@ -48,3 +48,30 @@ class TestAppMentioned:
         assert fake_run_agent.call_args.kwargs["session_id"] is None
         assert session_store.get_session("C234", "1.0", "U456") == "session-2"
         assert session_store.get_session("C234", "1.0", "U123") == "session-1"
+
+    @pytest.mark.asyncio
+    async def test_ignores_mentions_from_bots(self):
+        say = AsyncMock()
+        say_stream = AsyncMock()
+        with patch(
+            "listeners.events.app_mentioned.run_agent", AsyncMock()
+        ) as fake_run_agent:
+            await handle_app_mentioned(
+                client=self.fake_client,
+                context=self.fake_context,
+                event={
+                    "bot_id": "B456",
+                    "channel": "C234",
+                    "text": "<@UBOT> hello",
+                    "ts": "3.0",
+                    "user": "U456",
+                },
+                logger=test_logger,
+                say=say,
+                say_stream=say_stream,
+            )
+
+        fake_run_agent.assert_not_called()
+        say.assert_not_called()
+        say_stream.assert_not_called()
+        self.fake_client.agents_sessions_setStatus.assert_not_called()
