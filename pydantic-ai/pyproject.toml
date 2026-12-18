@@ -3,7 +3,7 @@ name = "bolt-python-starter-agent-pydantic"
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
-    "slack-sdk==3.52.0",
+    "slack-sdk==3.53.0",
     "slack-bolt==1.31.2",
     "slack-cli-hooks==0.4.0",
     "pydantic-ai[openai,anthropic]==2.80.0",
