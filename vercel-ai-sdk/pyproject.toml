@@ -6,7 +6,7 @@ dependencies = [
     "slack-sdk==3.53.0",
     "slack-bolt==1.31.2",
     "slack-cli-hooks==0.4.1",
-    "ai[mcp,vercel]==0.10.3",
+    "ai[mcp,vercel]==0.12.0",
     "vercel==0.13.6",
     "aiohttp==3.14.5",
     "python-dotenv==1.2.4",
